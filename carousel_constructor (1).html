@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конструктор каруселей</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#b8902a;--red:#c9422a;--dark:#0e0d0b;--navy:#0d1520;--cream:#f4f0e8;
+  --g:#f7f6f3;--b:#e0ddd6;--t:#1a1814;--m:#8a8680;--p:#ffffff;
+}
+body{font-family:'Manrope',sans-serif;background:var(--g);color:var(--t);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* HEADER */
+.hdr{background:var(--dark);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:200;}
+.hdr-logo{font-family:'Playfair Display',serif;font-size:15px;color:#f0ece3;}
+.hdr-logo em{color:var(--gold);font-style:normal;}
+.hdr-meta{font-size:10px;color:rgba(240,236,227,.3);letter-spacing:2px;text-transform:uppercase;}
+
+/* MAIN LAYOUT */
+.app{display:flex;flex:1;overflow:hidden;}
+
+/* LEFT: slide list */
+.panel-slides{width:220px;flex-shrink:0;background:#f0ede8;border-right:1px solid var(--b);display:flex;flex-direction:column;overflow:hidden;}
+.ps-head{padding:14px 16px 10px;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--m);flex-shrink:0;}
+.ps-list{flex:1;overflow-y:auto;padding:0 10px 10px;}
+.ps-item{border:1px solid var(--b);border-radius:8px;margin-bottom:6px;background:var(--p);cursor:pointer;position:relative;transition:all .15s;}
+.ps-item:hover{border-color:var(--gold);}
+.ps-item.active{border-color:var(--gold);background:#fdf8ee;}
+.ps-thumb{height:48px;border-radius:6px 6px 0 0;overflow:hidden;position:relative;}
+.ps-info{padding:6px 8px 7px;}
+.ps-num{font-size:9px;font-weight:600;color:var(--m);letter-spacing:1px;margin-bottom:2px;}
+.ps-type{font-size:11px;font-weight:600;color:var(--t);}
+.ps-del{position:absolute;top:4px;right:4px;width:18px;height:18px;background:rgba(0,0,0,.4);color:#fff;border:none;border-radius:50%;font-size:11px;cursor:pointer;display:none;align-items:center;justify-content:center;line-height:1;}
+.ps-item:hover .ps-del{display:flex;}
+.ps-add{margin:0 10px 10px;display:flex;flex-direction:column;gap:5px;}
+.ps-add-btn{width:100%;padding:8px;background:transparent;border:1px dashed var(--b);border-radius:7px;font-family:'Manrope',sans-serif;font-size:11px;color:var(--m);cursor:pointer;transition:all .15s;text-align:left;}
+.ps-add-btn:hover{border-color:var(--gold);color:var(--t);background:#fdf8ee;}
+.ps-add-label{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--m);padding:4px 2px 2px;}
+
+/* CENTER: fields */
+.panel-fields{width:340px;flex-shrink:0;background:var(--p);border-right:1px solid var(--b);display:flex;flex-direction:column;overflow:hidden;}
+.pf-head{padding:14px 20px 12px;border-bottom:1px solid var(--b);flex-shrink:0;}
+.pf-title{font-size:13px;font-weight:600;color:var(--t);margin-bottom:2px;}
+.pf-sub{font-size:11px;color:var(--m);}
+.pf-body{flex:1;overflow-y:auto;padding:16px 20px 40px;}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.field label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--m);}
+.field input,.field textarea{font-family:'Manrope',sans-serif;font-size:13px;border:1px solid var(--b);border-radius:6px;padding:8px 11px;background:var(--g);color:var(--t);outline:none;transition:border .15s;resize:vertical;width:100%;}
+.field input:focus,.field textarea:focus{border-color:var(--gold);}
+.field textarea{min-height:68px;line-height:1.55;}
+.field-hint{font-size:10px;color:var(--m);line-height:1.4;}
+.fgroup{background:#faf9f6;border:1px solid var(--b);border-radius:8px;padding:12px 14px;margin-bottom:14px;}
+.fgroup-label{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--m);margin-bottom:10px;}
+.photo-drop{border:1.5px dashed #c9a84c;border-radius:7px;padding:16px;text-align:center;cursor:pointer;background:#fffdf5;transition:background .2s;margin-bottom:10px;}
+.photo-drop:hover{background:#fef9e6;}
+.photo-drop p{font-size:12px;color:#9a7a2a;font-weight:500;margin-top:4px;}
+.photo-drop small{font-size:10px;color:#b89840;}
+.photo-thumb{display:none;position:relative;border-radius:6px;overflow:hidden;height:90px;margin-bottom:10px;}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+.photo-clear{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;}
+.dim-row{display:flex;align-items:center;gap:10px;}
+.dim-row input{flex:1;}
+.dim-val{font-size:11px;color:var(--m);min-width:30px;}
+.tpl-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;}
+.tpl-opt{border:1.5px solid var(--b);border-radius:7px;padding:8px;cursor:pointer;background:var(--g);transition:all .15s;text-align:left;}
+.tpl-opt:hover{border-color:var(--gold);}
+.tpl-opt.active{border-color:var(--gold);background:#fdf8ee;}
+.tpl-sw{height:24px;border-radius:4px;position:relative;overflow:hidden;margin-bottom:5px;}
+.tpl-sw-line{position:absolute;top:0;left:8px;bottom:0;width:2px;}
+.tpl-on{font-size:10px;font-weight:600;color:var(--t);}
+.tpl-od{font-size:9px;color:var(--m);}
+.pf-actions{padding:12px 20px;border-top:1px solid var(--b);flex-shrink:0;display:flex;gap:8px;}
+.btn-primary{flex:1;padding:10px;background:var(--dark);color:#f0ece3;font-family:'Manrope',sans-serif;font-size:12px;font-weight:600;letter-spacing:.8px;border:none;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s;}
+.btn-primary:hover{background:#2a2824;}
+.btn-sec{padding:10px 14px;background:transparent;color:var(--m);font-family:'Manrope',sans-serif;font-size:12px;border:1px solid var(--b);border-radius:7px;cursor:pointer;transition:all .2s;}
+.btn-sec:hover{border-color:var(--red);color:var(--red);}
+
+/* RIGHT: preview */
+.panel-preview{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:28px 32px;overflow-y:auto;gap:16px;}
+.prev-label{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--m);align-self:flex-start;}
+.prev-outer{width:100%;max-width:520px;}
+.prev-wrap{width:100%;overflow:hidden;}
+.prev-track{display:flex;transition:transform .4s cubic-bezier(.4,0,.2,1);}
+.slide{width:520px;height:520px;flex-shrink:0;position:relative;overflow:hidden;}
+/* slide internals */
+.vl{position:absolute;top:0;bottom:0;width:2px;left:50px;z-index:2;}
+.st{position:absolute;top:42px;left:68px;right:42px;display:flex;justify-content:space-between;align-items:flex-start;z-index:2;}
+.stag{font-size:9.5px;font-weight:600;letter-spacing:3px;text-transform:uppercase;}
+.snum{font-size:9.5px;letter-spacing:2px;}
+.sm{position:absolute;top:102px;left:68px;right:42px;z-index:2;}
+.sh{font-family:'Playfair Display',serif;font-size:44px;font-weight:700;line-height:1.07;letter-spacing:-.5px;margin-bottom:18px;}
+.sh em{font-style:italic;}
+.ss{font-size:14px;line-height:1.65;font-weight:300;max-width:330px;}
+.sstat{font-family:'Playfair Display',serif;font-size:86px;font-weight:700;line-height:1;letter-spacing:-3px;margin-bottom:9px;}
+.sh2{font-size:17px;font-weight:600;line-height:1.28;margin-bottom:13px;letter-spacing:-.2px;}
+.sbody{font-size:14px;line-height:1.72;font-weight:300;max-width:360px;}
+.sqm{font-family:'Playfair Display',serif;font-size:28px;font-style:italic;font-weight:400;line-height:1.25;letter-spacing:-.2px;margin-bottom:20px;max-width:380px;}
+.sdiv{width:26px;height:1.5px;margin-bottom:18px;}
+.slt{font-size:15px;font-weight:600;margin-bottom:16px;letter-spacing:-.1px;}
+.si{display:flex;align-items:flex-start;gap:13px;padding:10px 0;border-top-width:.5px;border-top-style:solid;}
+.si:last-child{border-bottom-width:.5px;border-bottom-style:solid;}
+.six{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;line-height:1;width:26px;flex-shrink:0;}
+.sit{font-size:14px;line-height:1.6;padding-top:2px;}
+.sbq{font-family:'Playfair Display',serif;font-size:54px;font-weight:700;line-height:.8;margin-bottom:13px;}
+.sfq{font-family:'Playfair Display',serif;font-size:23px;font-style:italic;line-height:1.3;max-width:370px;margin-bottom:28px;letter-spacing:-.2px;}
+.scta{display:inline-flex;align-items:center;gap:11px;border-width:1px;border-style:solid;padding:10px 20px;font-size:10px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;}
+.sbot{position:absolute;bottom:32px;left:68px;right:42px;display:flex;justify-content:space-between;align-items:center;z-index:2;}
+.sbots{position:absolute;bottom:30px;left:68px;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;z-index:2;}
+.ssrc{position:absolute;bottom:30px;left:68px;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;z-index:2;}
+.sarr{font-size:11px;margin-right:7px;}
+.sstxt{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;}
+/* free layout */
+.sfree{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:center;padding:52px 68px 52px 84px;z-index:2;}
+.sftag{font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;}
+.sftext{font-size:15px;line-height:1.75;font-weight:300;max-width:360px;}
+
+.nav-row{display:flex;align-items:center;gap:12px;}
+.nbtn{width:32px;height:32px;border:1px solid var(--b);background:var(--p);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;color:var(--m);transition:all .2s;}
+.nbtn:hover{border-color:var(--gold);color:var(--t);}
+.dots{display:flex;gap:5px;align-items:center;}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--b);transition:all .3s;cursor:pointer;}
+.dot.on{background:var(--gold);width:16px;border-radius:3px;}
+.nlbl{font-size:11px;color:var(--m);min-width:120px;text-align:center;}
+.hint{background:#fdf8ee;border:1px solid #e8d9a8;border-radius:7px;padding:12px 14px;font-size:11px;line-height:1.6;color:#7a6020;max-width:520px;width:100%;}
+.hint strong{font-weight:600;}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--p);border-radius:12px;padding:24px;width:480px;max-height:80vh;overflow-y:auto;}
+.modal h2{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:6px;}
+.modal p{font-size:12px;color:var(--m);margin-bottom:20px;line-height:1.5;}
+.type-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px;}
+.type-card{border:1.5px solid var(--b);border-radius:8px;padding:12px 10px;cursor:pointer;transition:all .15s;text-align:left;}
+.type-card:hover{border-color:var(--gold);background:#fdf8ee;}
+.type-card.sel{border-color:var(--gold);background:#fdf8ee;}
+.type-card-icon{font-size:20px;margin-bottom:6px;}
+.type-card-name{font-size:11px;font-weight:600;color:var(--t);margin-bottom:2px;}
+.type-card-desc{font-size:9.5px;color:var(--m);line-height:1.4;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;}
+.modal-ok{padding:9px 20px;background:var(--dark);color:#f0ece3;font-family:'Manrope',sans-serif;font-size:12px;font-weight:600;border:none;border-radius:6px;cursor:pointer;}
+.modal-cancel{padding:9px 16px;background:transparent;color:var(--m);font-family:'Manrope',sans-serif;font-size:12px;border:1px solid var(--b);border-radius:6px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">Теория привязанности на работе <em>·</em> Конструктор каруселей</div>
+  <div class="hdr-meta">4 шаблона · любое количество слайдов</div>
+</div>
+
+<div class="app">
+
+<!-- ═══ PANEL 1: SLIDE LIST ═══ -->
+<div class="panel-slides">
+  <div class="ps-head">Слайды карусели</div>
+  <div class="ps-list" id="slideList"></div>
+  <div class="ps-add">
+    <div class="ps-add-label">Добавить слайд</div>
+    <button class="ps-add-btn" onclick="openModal()">＋ Выбрать тип слайда</button>
+  </div>
+</div>
+
+<!-- ═══ PANEL 2: FIELDS ═══ -->
+<div class="panel-fields">
+  <div class="pf-head">
+    <div class="pf-title" id="pfTitle">Слайд 1</div>
+    <div class="pf-sub" id="pfSub">Выберите слайд слева для редактирования</div>
+  </div>
+  <div class="pf-body" id="pfBody">
+    <div style="padding:40px 0;text-align:center;color:var(--m);font-size:13px;">Выберите слайд слева</div>
+  </div>
+  <div class="pf-actions">
+    <button class="btn-primary" onclick="exportHTML()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Скачать HTML
+    </button>
+    <button class="btn-sec" onclick="resetAll()">Сбросить</button>
+  </div>
+</div>
+
+<!-- ═══ PANEL 3: PREVIEW ═══ -->
+<div class="panel-preview">
+  <div class="prev-label">Живое превью</div>
+  <div class="prev-outer">
+    <div class="prev-wrap"><div class="prev-track" id="track"></div></div>
+  </div>
+  <div class="nav-row">
+    <button class="nbtn" id="bp" onclick="nav(-1)">←</button>
+    <div class="dots" id="dotsEl"></div>
+    <button class="nbtn" id="bn" onclick="nav(1)">→</button>
+  </div>
+  <div class="nlbl" id="nlbl"></div>
+  <div class="hint"><strong>Как использовать:</strong> добавляйте слайды слева, выбирайте тип и заполняйте поля → превью обновляется мгновенно → «Скачать HTML» → откройте в браузере → скриншот каждого слайда (1080×1080 px).</div>
+</div>
+
+</div><!-- /app -->
+
+<!-- ═══ MODAL: выбор типа слайда ═══ -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Тип слайда</h2>
+    <p>Выберите макет и шаблон для нового слайда</p>
+    <div class="type-grid" id="typeGrid">
+      <div class="type-card sel" data-type="cover" onclick="selType(this)">
+        <div class="type-card-icon">🎯</div>
+        <div class="type-card-name">Обложка</div>
+        <div class="type-card-desc">Заголовок + подзаголовок, фото опционально</div>
+      </div>
+      <div class="type-card" data-type="stat" onclick="selType(this)">
+        <div class="type-card-icon">📊</div>
+        <div class="type-card-name">Факт / Цифра</div>
+        <div class="type-card-desc">Большая статистика + объяснение</div>
+      </div>
+      <div class="type-card" data-type="quote" onclick="selType(this)">
+        <div class="type-card-icon">💬</div>
+        <div class="type-card-name">Цитата</div>
+        <div class="type-card-desc">Курсивная цитата + объяснение</div>
+      </div>
+      <div class="type-card" data-type="list" onclick="selType(this)">
+        <div class="type-card-icon">📋</div>
+        <div class="type-card-name">Список</div>
+        <div class="type-card-desc">3 пронумерованных пункта</div>
+      </div>
+      <div class="type-card" data-type="final" onclick="selType(this)">
+        <div class="type-card-icon">✅</div>
+        <div class="type-card-name">Вывод / CTA</div>
+        <div class="type-card-desc">Финальная цитата + кнопка сохранить</div>
+      </div>
+      <div class="type-card" data-type="free" onclick="selType(this)">
+        <div class="type-card-icon">✏️</div>
+        <div class="type-card-name">Свободный</div>
+        <div class="type-card-desc">Рубрика + произвольный текст</div>
+      </div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--m);margin-bottom:8px;">Шаблон</div>
+      <div class="tpl-row" id="modalTplRow">
+        <div class="tpl-opt active" data-tpl="A" onclick="selTpl(this)">
+          <div class="tpl-sw" style="background:#0e0d0b"><div class="tpl-sw-line" style="background:#b8902a"></div></div>
+          <div class="tpl-on">A — Чёрный</div>
+        </div>
+        <div class="tpl-opt" data-tpl="B" onclick="selTpl(this)">
+          <div class="tpl-sw" style="background:#0d1520"><div class="tpl-sw-line" style="background:#b8902a"></div></div>
+          <div class="tpl-on">B — Синий</div>
+        </div>
+        <div class="tpl-opt" data-tpl="C" onclick="selTpl(this)">
+          <div class="tpl-sw" style="background:#f4f0e8"><div class="tpl-sw-line" style="background:#c9422a"></div></div>
+          <div class="tpl-on">C — Кремовый</div>
+        </div>
+        <div class="tpl-opt" data-tpl="D" onclick="selTpl(this)">
+          <div class="tpl-sw" style="background:#b8902a"><div class="tpl-sw-line" style="background:#0e0d0b"></div></div>
+          <div class="tpl-on">D — Золотой</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Отмена</button>
+      <button class="modal-ok" onclick="addSlide()">Добавить слайд</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// THEME CONFIGS
+// ══════════════════════════════════════════════
+var THEMES={
+  A:{
+    cover: {bg:'#0e0d0b',tc:'#f0ece3',ac:'#b8902a',nc:'rgba(255,255,255,.2)',subc:'rgba(240,236,227,.42)',autc:'rgba(255,255,255,.18)',sarc:'#b8902a',stc:'rgba(240,236,227,.28)',emc:'#b8902a'},
+    light: {bg:'#f4f0e8',tc:'#110f0c',ac:'#b8902a',nc:'rgba(17,15,12,.18)',bdc:'rgba(17,15,12,.52)',src:'rgba(17,15,12,.28)',ibc:'rgba(17,15,12,.1)',ctc:'rgba(184,144,42,.4)'},
+    dark:  {bg:'#0e0d0b',tc:'#f0ece3',ac:'#c9422a',nc:'rgba(255,255,255,.2)',bdc:'rgba(240,236,227,.48)',src:'rgba(255,255,255,.16)',ibc:'rgba(240,236,227,.1)',ctc:'rgba(201,66,42,.4)'},
+    final: {bg:'#0e0d0b',tc:'#f0ece3',ac:'#b8902a',nc:'rgba(255,255,255,.2)',ctc:'rgba(184,144,42,.4)',src:'rgba(255,255,255,.16)'}
+  },
+  B:{
+    cover: {bg:'#0d1520',tc:'#dce8f8',ac:'#b8902a',nc:'rgba(220,232,248,.2)',subc:'rgba(220,232,248,.38)',autc:'rgba(220,232,248,.16)',sarc:'#b8902a',stc:'rgba(220,232,248,.25)',emc:'#b8902a'},
+    light: {bg:'#f4f0e8',tc:'#110f0c',ac:'#b8902a',nc:'rgba(17,15,12,.18)',bdc:'rgba(17,15,12,.52)',src:'rgba(17,15,12,.28)',ibc:'rgba(17,15,12,.1)',ctc:'rgba(184,144,42,.4)'},
+    dark:  {bg:'#0d1520',tc:'#dce8f8',ac:'#c9422a',nc:'rgba(220,232,248,.18)',bdc:'rgba(220,232,248,.42)',src:'rgba(220,232,248,.14)',ibc:'rgba(220,232,248,.15)',ctc:'rgba(201,66,42,.4)'},
+    final: {bg:'#0d1520',tc:'#dce8f8',ac:'#b8902a',nc:'rgba(220,232,248,.2)',ctc:'rgba(184,144,42,.38)',src:'rgba(220,232,248,.14)'}
+  },
+  C:{
+    cover: {bg:'#f4f0e8',tc:'#110f0c',ac:'#c9422a',nc:'rgba(17,15,12,.2)',subc:'rgba(17,15,12,.42)',autc:'rgba(17,15,12,.22)',sarc:'#c9422a',stc:'rgba(17,15,12,.28)',emc:'#c9422a'},
+    light: {bg:'#f4f0e8',tc:'#110f0c',ac:'#c9422a',nc:'rgba(17,15,12,.18)',bdc:'rgba(17,15,12,.5)',src:'rgba(17,15,12,.25)',ibc:'rgba(17,15,12,.1)',ctc:'rgba(201,66,42,.35)'},
+    dark:  {bg:'#0e0d0b',tc:'#f0ece3',ac:'#c9422a',nc:'rgba(255,255,255,.18)',bdc:'rgba(240,236,227,.45)',src:'rgba(255,255,255,.18)',ibc:'rgba(240,236,227,.1)',ctc:'rgba(201,66,42,.4)'},
+    final: {bg:'#f4f0e8',tc:'#110f0c',ac:'#c9422a',nc:'rgba(17,15,12,.18)',ctc:'rgba(201,66,42,.35)',src:'rgba(17,15,12,.2)'}
+  },
+  D:{
+    cover: {bg:'#b8902a',tc:'#0e0d0b',ac:'#0e0d0b',nc:'rgba(14,13,11,.3)',subc:'rgba(14,13,11,.52)',autc:'rgba(14,13,11,.3)',sarc:'#0e0d0b',stc:'rgba(14,13,11,.35)',emc:'rgba(255,255,255,.9)'},
+    light: {bg:'#f4f0e8',tc:'#110f0c',ac:'#b8902a',nc:'rgba(17,15,12,.18)',bdc:'rgba(17,15,12,.5)',src:'rgba(17,15,12,.25)',ibc:'rgba(17,15,12,.1)',ctc:'rgba(184,144,42,.4)'},
+    dark:  {bg:'#0e0d0b',tc:'#f0ece3',ac:'#b8902a',nc:'rgba(255,255,255,.18)',bdc:'rgba(240,236,227,.45)',src:'rgba(255,255,255,.18)',ibc:'rgba(240,236,227,.1)',ctc:'rgba(184,144,42,.4)'},
+    final: {bg:'#b8902a',tc:'#0e0d0b',ac:'#0e0d0b',nc:'rgba(14,13,11,.3)',ctc:'rgba(14,13,11,.3)',src:'rgba(14,13,11,.3)'}
+  }
+};
+
+// Slide types → which theme palette to use
+var TYPE_PALETTE={cover:'cover',stat:'light',quote:'dark',list:'light',final:'final',free:'dark'};
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+var slides=[];   // [{id, type, tpl, data:{...}, photoData:'', dimVal:55}]
+var activeIdx=0;
+var previewCur=0;
+var modalType='cover';
+var modalTpl='A';
+var uid=0;
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+function g(id){return document.getElementById(id);}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function nl2br(s){return esc(s||'').replace(/\n/g,'<br>');}
+function themeFor(slide){
+  var pal=TYPE_PALETTE[slide.type]||'dark';
+  return THEMES[slide.tpl||'A'][pal];
+}
+
+// ══════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════
+function openModal(){g('modalBg').classList.add('open');}
+function closeModal(){g('modalBg').classList.remove('open');}
+function selType(el){
+  document.querySelectorAll('.type-card').forEach(function(c){c.classList.remove('sel');});
+  el.classList.add('sel');
+  modalType=el.getAttribute('data-type');
+}
+function selTpl(el){
+  document.querySelectorAll('#modalTplRow .tpl-opt').forEach(function(c){c.classList.remove('active');});
+  el.classList.add('active');
+  modalTpl=el.getAttribute('data-tpl');
+}
+function addSlide(){
+  var s={id:++uid,type:modalType,tpl:modalTpl,data:{},photoData:'',dimVal:55};
+  // prefill defaults
+  var D=DEFAULTS[modalType]||{};
+  Object.keys(D).forEach(function(k){s.data[k]=D[k];});
+  slides.push(s);
+  activeIdx=slides.length-1;
+  previewCur=activeIdx;
+  closeModal();
+  renderAll();
+  renderFields();
+}
+
+var DEFAULTS={
+  cover:{tag:'Теория привязанности',heading:'Ваш руководитель\nформирует вашу\ntревожность.\nНе вы.',em:'тревожность.',sub:'Что исследования говорят о том, что происходит с нами на работе.',author:'Татьяна Шестопалова'},
+  stat:{tag:'Данные исследования',stat:'69%',heading:'сотрудников говорят, что руководитель влияет на их психику так же, как партнёр.',body:'Исследование 3400 сотрудников: менеджер — главный фактор ментального здоровья на работе.',src:'McConnell, Wong & Ferrey, 2025 · Work: A Journal of Prevention'},
+  quote:{tag:'Почему так происходит',quote:'«Мозг не различает — партнёр это или начальник. Он ищет одно: безопасную базу.»',body:'Мы автоматически активируем ту же систему привязанности, что работала с родителями.',src:'Mikulincer & Shaver, 2008 · Handbook of Attachment'},
+  list:{tag:'Как это выглядит',title:'3 сигнала тревожной привязанности к руководителю',i1:'Вы проверяете реакцию после каждого высказывания.',i2:'Критика воспринимается как угроза существованию.',i3:'Молчание руководителя вызывает непропорциональную тревогу.',src:'Warnock et al., 2024 · Journal of Business and Psychology'},
+  final:{tag:'Ключевой вывод',quote:'Стиль привязанности — это не диагноз. Это стратегия, которую можно понять и изменить.',cta:'Сохраните карусель',author:'Татьяна Шестопалова'},
+  free:{tag:'Рубрика',body:'Ваш текст здесь. Используйте этот слайд для любого произвольного содержания.',src:''}
+};
+
+var TYPE_NAMES={cover:'Обложка',stat:'Факт / Цифра',quote:'Цитата',list:'Список',final:'Вывод / CTA',free:'Свободный'};
+
+// ══════════════════════════════════════════════
+// RENDER SLIDE LIST
+// ══════════════════════════════════════════════
+function renderList(){
+  var el=g('slideList');
+  el.innerHTML='';
+  slides.forEach(function(s,i){
+    var c=themeFor(s);
+    var div=document.createElement('div');
+    div.className='ps-item'+(i===activeIdx?' active':'');
+    div.onclick=(function(idx){return function(e){if(e.target.classList.contains('ps-del'))return;activeIdx=idx;previewCur=idx;renderFields();renderPreview();};})(i);
+    // mini thumb
+    var bgStyle='background:'+c.bg;
+    div.innerHTML='<div class="ps-thumb" style="'+bgStyle+'">'+
+      '<div style="position:absolute;top:0;left:6px;bottom:0;width:2px;background:'+c.ac+'"></div>'+
+      '<div style="position:absolute;top:6px;left:12px;right:6px;font-size:6px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:'+c.ac+';font-family:Manrope,sans-serif;">'+esc((s.data.tag||TYPE_NAMES[s.type]).substring(0,16))+'</div>'+
+    '</div>'+
+    '<div class="ps-info">'+
+      '<div class="ps-num">'+TYPE_NAMES[s.type].toUpperCase()+' · '+s.tpl+'</div>'+
+      '<div class="ps-type">'+(s.data.heading||s.data.quote||s.data.body||s.data.stat||TYPE_NAMES[s.type]).replace(/\n.*/,'').substring(0,28)+'</div>'+
+    '</div>'+
+    '<button class="ps-del" onclick="delSlide('+i+')" title="Удалить">×</button>';
+    el.appendChild(div);
+  });
+}
+
+function delSlide(i){
+  if(slides.length<=1){alert('Нельзя удалить последний слайд');return;}
+  slides.splice(i,1);
+  if(activeIdx>=slides.length)activeIdx=slides.length-1;
+  if(previewCur>=slides.length)previewCur=slides.length-1;
+  renderAll();
+  renderFields();
+}
+
+// ══════════════════════════════════════════════
+// RENDER FIELDS
+// ══════════════════════════════════════════════
+function renderFields(){
+  if(!slides.length)return;
+  var s=slides[activeIdx];
+  g('pfTitle').textContent='Слайд '+(activeIdx+1)+' — '+TYPE_NAMES[s.type];
+  g('pfSub').textContent='Шаблон '+s.tpl+' · щёлкните по слайду слева чтобы переключиться';
+
+  var html='';
+
+  // Template picker (always shown)
+  html+='<div style="margin-bottom:14px;"><div style="font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--m);margin-bottom:8px;">Шаблон цветов</div>'+
+  '<div class="tpl-row" id="fieldTplRow">'+
+  ['A','B','C','D'].map(function(t){
+    var bgs={A:'#0e0d0b',B:'#0d1520',C:'#f4f0e8',D:'#b8902a'};
+    var acs={A:'#b8902a',B:'#b8902a',C:'#c9422a',D:'#0e0d0b'};
+    var lbl={A:'A — Чёрный',B:'B — Синий',C:'C — Кремовый',D:'D — Золотой'};
+    return '<div class="tpl-opt'+(s.tpl===t?' active':'')+'" data-tpl="'+t+'" onclick="setFieldTpl(\''+t+'\')">'+
+      '<div class="tpl-sw" style="background:'+bgs[t]+'"><div class="tpl-sw-line" style="background:'+acs[t]+'"></div></div>'+
+      '<div class="tpl-on">'+lbl[t]+'</div></div>';
+  }).join('')+'</div></div>';
+
+  // Type-specific fields
+  if(s.type==='cover'){
+    html+=photoBlock(s);
+    html+=field('tag','Рубрика (капслок)',s.data.tag||'','input');
+    html+=field('heading','Заголовок (каждая строка — новая строка)',s.data.heading||'','textarea');
+    html+=field('em','Курсив-акцент (слово или фраза из заголовка)',s.data.em||'','input');
+    html+=field('sub','Подзаголовок',s.data.sub||'','textarea');
+    html+=field('author','Имя автора',s.data.author||'','input');
+  } else if(s.type==='stat'){
+    html+=field('tag','Рубрика',s.data.tag||'','input');
+    html+=field('stat','Большая цифра / статистика',s.data.stat||'','input');
+    html+=field('heading','Заголовок (продолжение цифры)',s.data.heading||'','textarea');
+    html+=field('body','Основной текст',s.data.body||'','textarea');
+    html+=field('src','Источник исследования',s.data.src||'','input');
+  } else if(s.type==='quote'){
+    html+=field('tag','Рубрика',s.data.tag||'','input');
+    html+=field('quote','Цитата / ключевая мысль',s.data.quote||'','textarea');
+    html+=field('body','Объяснение',s.data.body||'','textarea');
+    html+=field('src','Источник',s.data.src||'','input');
+  } else if(s.type==='list'){
+    html+=field('tag','Рубрика',s.data.tag||'','input');
+    html+=field('title','Заголовок списка',s.data.title||'','input');
+    html+=field('i1','Пункт 1',s.data.i1||'','textarea');
+    html+=field('i2','Пункт 2',s.data.i2||'','textarea');
+    html+=field('i3','Пункт 3',s.data.i3||'','textarea');
+    html+=field('src','Источник',s.data.src||'','input');
+  } else if(s.type==='final'){
+    html+=field('tag','Рубрика',s.data.tag||'','input');
+    html+=field('quote','Финальная цитата / вывод',s.data.quote||'','textarea');
+    html+=field('cta','Текст кнопки CTA',s.data.cta||'','input');
+    html+=field('author','Имя автора',s.data.author||'','input');
+  } else if(s.type==='free'){
+    html+=field('tag','Рубрика',s.data.tag||'','input');
+    html+=field('body','Текст (произвольный, без ограничений)',s.data.body||'','textarea');
+    html+=field('src','Источник (необязательно)',s.data.src||'','input');
+    html+='<div class="field-hint">Свободный слайд — никаких ограничений на структуру текста. Используйте когда стандартные макеты не подходят.</div>';
+  }
+
+  g('pfBody').innerHTML=html;
+
+  // attach listeners
+  g('pfBody').querySelectorAll('input,textarea').forEach(function(el){
+    el.addEventListener('input',function(){
+      slides[activeIdx].data[el.getAttribute('data-key')]=el.value;
+      renderPreview();
+      renderList();
+    });
+  });
+
+  // photo listeners
+  var fileInput=g('photoFileInput');
+  if(fileInput){
+    if(s.photoData){
+      g('photoThumb').style.display='block';
+      g('photoThumbImg').src=s.photoData;
+      g('photoDrop').style.display='none';
+    }
+    g('dimSlider').value=s.dimVal||55;
+    g('dimValLbl').textContent=(s.dimVal||55)+'%';
+  }
+}
+
+function field(key,label,val,type){
+  var id='fld_'+key;
+  var input=type==='textarea'
+    ? '<textarea id="'+id+'" data-key="'+key+'">'+esc(val)+'</textarea>'
+    : '<input id="'+id+'" data-key="'+key+'" value="'+esc(val)+'">';
+  return '<div class="field"><label>'+label+'</label>'+input+'</div>';
+}
+
+function photoBlock(s){
+  return '<div class="fgroup">'+
+    '<div class="fgroup-label">Фото на обложке (опционально)</div>'+
+    '<div class="photo-drop" id="photoDrop" onclick="g(\'photoFileInput\').click()" style="'+(s.photoData?'display:none':'')+'">'+
+      '<div style="font-size:22px">📎</div><p>Нажмите чтобы выбрать фото</p><small>JPG, PNG — рекомендуется 1080×1080</small>'+
+    '</div>'+
+    '<input type="file" id="photoFileInput" accept="image/*" style="display:none" onchange="loadPhoto(this)">'+
+    '<div class="photo-thumb" id="photoThumb" style="'+(s.photoData?'display:block':'display:none')+'">'+
+      '<img id="photoThumbImg" src="'+(s.photoData||'')+'">'+
+      '<button class="photo-clear" onclick="clearPhoto()">×</button>'+
+    '</div>'+
+    '<div class="field"><label>Затемнение фото</label>'+
+      '<div class="dim-row">'+
+        '<input type="range" id="dimSlider" min="0" max="88" value="'+(s.dimVal||55)+'" step="5" oninput="updateDim(this.value)">'+
+        '<span class="dim-val" id="dimValLbl">'+(s.dimVal||55)+'%</span>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function loadPhoto(input){
+  var file=input.files[0];if(!file)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    slides[activeIdx].photoData=e.target.result;
+    g('photoThumbImg').src=e.target.result;
+    g('photoThumb').style.display='block';
+    g('photoDrop').style.display='none';
+    renderPreview();renderList();
+  };
+  r.readAsDataURL(file);
+}
+
+function clearPhoto(){
+  slides[activeIdx].photoData='';
+  g('photoFileInput').value='';
+  g('photoThumb').style.display='none';
+  g('photoDrop').style.display='block';
+  renderPreview();renderList();
+}
+
+function updateDim(val){
+  slides[activeIdx].dimVal=parseInt(val);
+  g('dimValLbl').textContent=val+'%';
+  renderPreview();
+}
+
+function setFieldTpl(t){
+  slides[activeIdx].tpl=t;
+  document.querySelectorAll('#fieldTplRow .tpl-opt').forEach(function(el){
+    el.classList.toggle('active',el.getAttribute('data-tpl')===t);
+  });
+  renderPreview();renderList();
+}
+
+// ══════════════════════════════════════════════
+// BUILD ONE SLIDE HTML
+// ══════════════════════════════════════════════
+function buildSlideHTML(s,idx,total,W){
+  var c=themeFor(s);
+  var d=s.data;
+  var n=(idx+1)+' / '+total;
+  var numStr='0'+String(idx+1);if(numStr.length>2)numStr=String(idx+1);
+
+  var inner='';
+  var base='<div style="position:absolute;inset:0;background:'+c.bg+'"></div>';
+
+  // photo layer for cover
+  var photoLayers='';
+  if(s.type==='cover'&&s.photoData){
+    var dimA=((s.dimVal||55)/100).toFixed(2);
+    photoLayers='<div style="position:absolute;inset:0;z-index:0;"><img src="'+s.photoData+'" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;"></div>'+
+      '<div style="position:absolute;inset:0;z-index:1;background:rgba(0,0,0,'+dimA+');"></div>';
+    c={bg:c.bg,tc:'#f0ece3',ac:'#b8902a',nc:'rgba(255,255,255,.22)',subc:'rgba(240,236,227,.45)',autc:'rgba(255,255,255,.18)',sarc:'#b8902a',stc:'rgba(240,236,227,.3)',emc:'#b8902a',bdc:'rgba(240,236,227,.48)',src:'rgba(255,255,255,.16)',ibc:'rgba(240,236,227,.1)',ctc:'rgba(184,144,42,.4)'};
+  }
+
+  // scale factor for export vs preview
+  var sc=W/520;
+  function px(v){return Math.round(v*sc)+'px';}
+
+  var vline='<div style="position:absolute;top:0;bottom:0;width:'+px(2)+';left:'+px(50)+';background:'+c.ac+';z-index:2;"></div>';
+  var stopEl='<div style="position:absolute;top:'+px(42)+';left:'+px(68)+';right:'+px(42)+';display:flex;justify-content:space-between;align-items:flex-start;z-index:2;">'+
+    '<span style="font-size:'+px(9.5)+';font-weight:600;letter-spacing:3px;text-transform:uppercase;color:'+c.ac+';font-family:Manrope,sans-serif;">'+esc(d.tag||'')+'</span>'+
+    '<span style="font-size:'+px(9.5)+';letter-spacing:2px;color:'+c.nc+';font-family:Manrope,sans-serif;">'+n+'</span>'+
+  '</div>';
+
+  if(s.type==='cover'){
+    var headHTML='';
+    (d.heading||'').split('\n').forEach(function(line){
+      var e=esc(line);
+      if(d.em&&line.indexOf(d.em)!==-1) e=e.replace(esc(d.em),'<em style="font-style:italic;color:'+c.emc+'">'+esc(d.em)+'</em>');
+      headHTML+=e+'<br>';
+    });
+    inner='<div style="position:absolute;top:'+px(102)+';left:'+px(68)+';right:'+px(42)+';z-index:2;">'+
+      '<div style="font-family:\'Playfair Display\',serif;font-size:'+px(44)+';font-weight:700;line-height:1.07;letter-spacing:-.5px;margin-bottom:'+px(18)+';color:'+c.tc+';">'+headHTML+'</div>'+
+      '<div style="font-size:'+px(14)+';line-height:1.65;font-weight:300;color:'+(c.subc||c.tc)+';max-width:'+px(330)+';">'+esc(d.sub||'')+'</div>'+
+    '</div>'+
+    '<div style="position:absolute;bottom:'+px(32)+';left:'+px(68)+';right:'+px(42)+';display:flex;justify-content:space-between;align-items:center;z-index:2;">'+
+      '<div><span style="font-size:'+px(11)+';color:'+(c.sarc||c.ac)+';">→</span><span style="font-size:'+px(9.5)+';letter-spacing:2px;text-transform:uppercase;color:'+c.stc+';margin-left:'+px(7)+';">листайте</span></div>'+
+      '<span style="font-size:'+px(9)+';letter-spacing:1.5px;text-transform:uppercase;color:'+c.autc+';font-family:Manrope,sans-serif;">'+esc(d.author||'')+'</span>'+
+    '</div>';
+  } else if(s.type==='stat'){
+    inner='<div style="position:absolute;top:'+px(102)+';left:'+px(68)+';right:'+px(42)+';z-index:2;">'+
+      '<div style="font-family:\'Playfair Display\',serif;font-size:'+px(86)+';font-weight:700;line-height:1;letter-spacing:-3px;margin-bottom:'+px(9)+';color:'+c.ac+';">'+esc(d.stat||'')+'</div>'+
+      '<div style="font-size:'+px(17)+';font-weight:600;line-height:1.28;margin-bottom:'+px(13)+';letter-spacing:-.2px;color:'+c.tc+';">'+esc(d.heading||'')+'</div>'+
+      '<div style="font-size:'+px(14)+';line-height:1.72;font-weight:300;max-width:'+px(360)+';color:'+(c.bdc||c.tc)+';">'+esc(d.body||'')+'</div>'+
+    '</div>'+
+    '<div style="position:absolute;bottom:'+px(30)+';left:'+px(68)+';font-size:'+px(8.5)+';letter-spacing:1.5px;text-transform:uppercase;font-weight:500;z-index:2;color:'+(c.src||c.nc)+';">'+esc(d.src||'')+'</div>';
+  } else if(s.type==='quote'){
+    inner='<div style="position:absolute;top:'+px(102)+';left:'+px(68)+';right:'+px(42)+';z-index:2;">'+
+      '<div style="font-family:\'Playfair Display\',serif;font-size:'+px(28)+';font-style:italic;font-weight:400;line-height:1.25;margin-bottom:'+px(20)+';max-width:'+px(380)+';color:'+c.tc+';">'+esc(d.quote||'')+'</div>'+
+      '<div style="width:'+px(26)+';height:'+px(1.5)+';background:'+c.ac+';margin-bottom:'+px(18)+'"></div>'+
+      '<div style="font-size:'+px(14)+';line-height:1.72;font-weight:300;max-width:'+px(360)+';color:'+(c.bdc||c.tc)+';">'+esc(d.body||'')+'</div>'+
+    '</div>'+
+    '<div style="position:absolute;bottom:'+px(30)+';left:'+px(68)+';font-size:'+px(8.5)+';letter-spacing:1.5px;text-transform:uppercase;font-weight:500;z-index:2;color:'+(c.src||c.nc)+';">'+esc(d.src||'')+'</div>';
+  } else if(s.type==='list'){
+    var items=['i1','i2','i3'].map(function(k,ii){
+      return '<div style="display:flex;align-items:flex-start;gap:'+px(13)+';padding:'+px(10)+' 0;border-top:.5px solid '+(c.ibc||c.ac)+';">'+
+        '<span style="font-family:\'Playfair Display\',serif;font-size:'+px(21)+';font-weight:700;line-height:1;width:'+px(26)+';flex-shrink:0;color:'+c.ac+';">0'+(ii+1)+'</span>'+
+        '<span style="font-size:'+px(14)+';line-height:1.6;padding-top:'+px(2)+';color:'+c.tc+';">'+esc(d[k]||'')+'</span>'+
+      '</div>';
+    }).join('');
+    var lastItem='<div style="border-bottom:.5px solid '+(c.ibc||c.ac)+';"></div>';
+    inner='<div style="position:absolute;top:'+px(102)+';left:'+px(68)+';right:'+px(42)+';z-index:2;">'+
+      '<div style="font-size:'+px(15)+';font-weight:600;margin-bottom:'+px(16)+';letter-spacing:-.1px;color:'+c.tc+';">'+esc(d.title||'')+'</div>'+
+      items+lastItem+
+    '</div>'+
+    '<div style="position:absolute;bottom:'+px(30)+';left:'+px(68)+';font-size:'+px(8.5)+';letter-spacing:1.5px;text-transform:uppercase;font-weight:500;z-index:2;color:'+(c.src||c.nc)+';">'+esc(d.src||'')+'</div>';
+  } else if(s.type==='final'){
+    var saveIcon='<svg width="'+px(13)+'" height="'+px(13)+'" viewBox="0 0 24 24" fill="none" stroke="'+c.ac+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+    inner='<div style="position:absolute;top:'+px(102)+';left:'+px(68)+';right:'+px(42)+';z-index:2;">'+
+      '<div style="font-family:\'Playfair Display\',serif;font-size:'+px(54)+';font-weight:700;line-height:.8;margin-bottom:'+px(13)+';color:'+c.ac+';">"</div>'+
+      '<div style="font-family:\'Playfair Display\',serif;font-size:'+px(23)+';font-style:italic;line-height:1.3;max-width:'+px(370)+';margin-bottom:'+px(28)+';letter-spacing:-.2px;color:'+c.tc+';">'+esc(d.quote||'')+'</div>'+
+      '<div style="display:inline-flex;align-items:center;gap:'+px(11)+';border:1px solid '+(c.ctc||c.ac)+';padding:'+px(10)+' '+px(20)+';font-size:'+px(10)+';font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:'+c.ac+';font-family:Manrope,sans-serif;">'+saveIcon+esc(d.cta||'')+'</div>'+
+    '</div>'+
+    '<div style="position:absolute;bottom:'+px(30)+';left:'+px(68)+';font-size:'+px(8.5)+';letter-spacing:1.5px;text-transform:uppercase;font-weight:500;z-index:2;color:'+c.autc+';">'+esc(d.author||'')+'</div>';
+  } else if(s.type==='free'){
+    inner='<div style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:center;padding:'+px(52)+' '+px(68)+' '+px(52)+' '+px(84)+';z-index:2;">'+
+      '<div style="font-size:'+px(9)+';font-weight:600;letter-spacing:3px;text-transform:uppercase;margin-bottom:'+px(18)+';color:'+c.ac+';font-family:Manrope,sans-serif;">'+esc(d.tag||'')+'</div>'+
+      '<div style="font-size:'+px(15)+';line-height:1.75;font-weight:300;max-width:'+px(360)+';color:'+c.tc+';">'+nl2br(d.body||'')+'</div>'+
+      (d.src?'<div style="margin-top:'+px(24)+';font-size:'+px(8.5)+';letter-spacing:1.5px;text-transform:uppercase;font-weight:500;color:'+(c.src||c.nc)+';font-family:Manrope,sans-serif;">'+esc(d.src)+'</div>':'');
+    +'</div>';
+    // no stopEl for free (already has tag inside)
+    return '<div style="width:'+W+'px;height:'+W+'px;position:relative;overflow:hidden;flex-shrink:0;">'+
+      '<div style="position:absolute;inset:0;background:'+c.bg+'"></div>'+
+      photoLayers+
+      '<div style="position:absolute;top:0;bottom:0;width:'+px(2)+';left:'+px(50)+';background:'+c.ac+';z-index:2;"></div>'+
+      inner+
+    '</div>';
+  }
+
+  return '<div style="width:'+W+'px;height:'+W+'px;position:relative;overflow:hidden;flex-shrink:0;">'+
+    '<div style="position:absolute;inset:0;background:'+c.bg+'"></div>'+
+    photoLayers+
+    vline+stopEl+inner+
+  '</div>';
+}
+
+// ══════════════════════════════════════════════
+// RENDER PREVIEW
+// ══════════════════════════════════════════════
+function renderPreview(){
+  if(!slides.length)return;
+  var W=520;
+  var track=g('track');
+  track.innerHTML=slides.map(function(s,i){return buildSlideHTML(s,i,slides.length,W);}).join('');
+  track.style.transform='translateX(-'+(previewCur*W)+'px)';
+
+  // dots
+  var de=g('dotsEl');de.innerHTML='';
+  slides.forEach(function(s,i){
+    var d=document.createElement('div');
+    d.className='dot'+(i===previewCur?' on':'');
+    d.onclick=(function(idx){return function(){previewCur=idx;activeIdx=idx;renderPreview();renderList();renderFields();};})(i);
+    de.appendChild(d);
+  });
+  g('nlbl').textContent='Слайд '+(previewCur+1)+' из '+slides.length+' — '+TYPE_NAMES[slides[previewCur].type];
+  g('bp').style.opacity=previewCur===0?.3:1;
+  g('bn').style.opacity=previewCur===slides.length-1?.3:1;
+}
+
+function nav(dir){
+  previewCur=Math.max(0,Math.min(slides.length-1,previewCur+dir));
+  activeIdx=previewCur;
+  renderPreview();
+  renderList();
+  renderFields();
+}
+
+// ══════════════════════════════════════════════
+// RENDER ALL
+// ══════════════════════════════════════════════
+function renderAll(){renderList();renderPreview();}
+
+// ══════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════
+function exportHTML(){
+  if(!slides.length){alert('Нет слайдов для экспорта');return;}
+  var W=1080;
+  var firstBg=themeFor(slides[0]).bg;
+  var slideHTMLs=slides.map(function(s,i){
+    var h=buildSlideHTML(s,i,slides.length,W);
+    return h.replace('flex-shrink:0;','flex-shrink:0;display:'+(i===0?'block':'none')+';position:absolute;top:0;left:0;');
+  });
+  var html='<!DOCTYPE html>\n<html lang="ru">\n<head>\n<meta charset="UTF-8">\n'+
+    '<title>Карусель</title>\n'+
+    '<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">\n'+
+    '<style>*{box-sizing:border-box;margin:0;padding:0}body{background:'+firstBg+';display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:24px;padding:40px 20px;}.wrap{width:1080px;height:1080px;position:relative;flex-shrink:0;}.nav{display:flex;gap:16px;align-items:center;}.nbtn{width:56px;height:56px;border:2px solid rgba(255,255,255,.3);background:transparent;border-radius:50%;cursor:pointer;font-size:22px;color:#fff;font-family:sans-serif;}.hint{font-size:14px;color:rgba(255,255,255,.35);font-family:sans-serif;}</style>\n'+
+    '</head>\n<body>\n<div class="wrap" id="wrap">\n'+slideHTMLs.join('\n')+'\n</div>\n'+
+    '<div class="nav"><button class="nbtn" onclick="nc(-1)">←</button><span class="hint" id="hl">1 / '+slides.length+'</span><button class="nbtn" onclick="nc(1)">→</button></div>\n'+
+    '<script>\nvar ci=0,total='+slides.length+',sl=document.querySelectorAll(".wrap > div");\n'+
+    'function nc(d){sl[ci].style.display="none";ci=Math.max(0,Math.min(total-1,ci+d));sl[ci].style.display="block";document.getElementById("hl").textContent=(ci+1)+" / "+total;}\n'+
+    'document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")nc(1);if(e.key==="ArrowLeft")nc(-1);});\n'+
+    '<\/script>\n</body>\n</html>';
+  var blob=new Blob([html],{type:'text/html'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='carousel_'+Date.now()+'.html';
+  a.click();
+}
+
+function resetAll(){
+  if(!confirm('Удалить все слайды и начать заново?'))return;
+  slides=[];uid=0;activeIdx=0;previewCur=0;
+  g('track').innerHTML='';
+  g('dotsEl').innerHTML='';
+  g('nlbl').textContent='';
+  g('pfBody').innerHTML='<div style="padding:40px 0;text-align:center;color:var(--m);font-size:13px;">Добавьте первый слайд</div>';
+  renderList();
+}
+
+// ══════════════════════════════════════════════
+// INIT — add default 5 slides
+// ══════════════════════════════════════════════
+(function init(){
+  var defaults=[
+    {type:'cover',tpl:'A'},
+    {type:'stat',tpl:'A'},
+    {type:'quote',tpl:'A'},
+    {type:'list',tpl:'A'},
+    {type:'final',tpl:'A'}
+  ];
+  defaults.forEach(function(cfg){
+    var s={id:++uid,type:cfg.type,tpl:cfg.tpl,data:{},photoData:'',dimVal:55};
+    var D=DEFAULTS[cfg.type]||{};
+    Object.keys(D).forEach(function(k){s.data[k]=D[k];});
+    slides.push(s);
+  });
+  renderAll();
+  renderFields();
+})();
+</script>
+</body>
+</html>
